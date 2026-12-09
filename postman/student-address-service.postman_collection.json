@@ -1,0 +1,87 @@
+{
+  "info": {
+    "name": "Student and Address Services",
+    "description": "CRUD requests for the Student Service and Address Service.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "studentBaseUrl", "value": "http://localhost:8080" },
+    { "key": "addressBaseUrl", "value": "http://localhost:8081" },
+    { "key": "studentId", "value": "1" },
+    { "key": "addressId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Student Service",
+      "item": [
+        {
+          "name": "Create student with address",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"firstName\": \"Rahul\",\n  \"lastName\": \"Sharma\",\n  \"email\": \"rahul@gmail.com\",\n  \"address\": {\n    \"city\": \"Hyderabad\",\n    \"state\": \"Telangana\",\n    \"country\": \"India\",\n    \"pincode\": \"500081\"\n  }\n}" },
+            "url": { "raw": "{{studentBaseUrl}}/api/students", "host": ["{{studentBaseUrl}}"], "path": ["api", "students"] }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Created', function () { pm.response.to.have.status(201); });", "var json = pm.response.json();", "if (json.id) pm.collectionVariables.set('studentId', json.id);"] } }]
+        },
+        {
+          "name": "Get student",
+          "request": { "method": "GET", "url": { "raw": "{{studentBaseUrl}}/api/students/{{studentId}}", "host": ["{{studentBaseUrl}}"], "path": ["api", "students", "{{studentId}}"] } }
+        },
+        {
+          "name": "Get all students",
+          "request": { "method": "GET", "url": { "raw": "{{studentBaseUrl}}/api/students", "host": ["{{studentBaseUrl}}"], "path": ["api", "students"] } }
+        },
+        {
+          "name": "Update student with address",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"firstName\": \"Rahul\",\n  \"lastName\": \"Kumar\",\n  \"email\": \"rahul.kumar@gmail.com\",\n  \"address\": {\n    \"city\": \"Bengaluru\",\n    \"state\": \"Karnataka\",\n    \"country\": \"India\",\n    \"pincode\": \"560001\"\n  }\n}" },
+            "url": { "raw": "{{studentBaseUrl}}/api/students/{{studentId}}", "host": ["{{studentBaseUrl}}"], "path": ["api", "students", "{{studentId}}"] }
+          }
+        },
+        {
+          "name": "Delete student",
+          "request": { "method": "DELETE", "url": { "raw": "{{studentBaseUrl}}/api/students/{{studentId}}", "host": ["{{studentBaseUrl}}"], "path": ["api", "students", "{{studentId}}"] } }
+        }
+      ]
+    },
+    {
+      "name": "Address Service",
+      "item": [
+        {
+          "name": "Create address",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"studentId\": {{studentId}},\n  \"city\": \"Hyderabad\",\n  \"state\": \"Telangana\",\n  \"country\": \"India\",\n  \"pincode\": \"500081\"\n}" },
+            "url": { "raw": "{{addressBaseUrl}}/api/addresses", "host": ["{{addressBaseUrl}}"], "path": ["api", "addresses"] }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Created', function () { pm.response.to.have.status(201); });", "var json = pm.response.json();", "if (json.id) pm.collectionVariables.set('addressId', json.id);"] } }]
+        },
+        {
+          "name": "Get address",
+          "request": { "method": "GET", "url": { "raw": "{{addressBaseUrl}}/api/addresses/{{addressId}}", "host": ["{{addressBaseUrl}}"], "path": ["api", "addresses", "{{addressId}}"] } }
+        },
+        {
+          "name": "Get address by student ID",
+          "request": { "method": "GET", "url": { "raw": "{{addressBaseUrl}}/api/addresses/student/{{studentId}}", "host": ["{{addressBaseUrl}}"], "path": ["api", "addresses", "student", "{{studentId}}"] } }
+        },
+        {
+          "name": "Update address",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"studentId\": {{studentId}},\n  \"city\": \"Bengaluru\",\n  \"state\": \"Karnataka\",\n  \"country\": \"India\",\n  \"pincode\": \"560001\"\n}" },
+            "url": { "raw": "{{addressBaseUrl}}/api/addresses/{{addressId}}", "host": ["{{addressBaseUrl}}"], "path": ["api", "addresses", "{{addressId}}"] }
+          }
+        },
+        {
+          "name": "Delete address",
+          "request": { "method": "DELETE", "url": { "raw": "{{addressBaseUrl}}/api/addresses/{{addressId}}", "host": ["{{addressBaseUrl}}"], "path": ["api", "addresses", "{{addressId}}"] } }
+        }
+      ]
+    }
+  ]
+}
