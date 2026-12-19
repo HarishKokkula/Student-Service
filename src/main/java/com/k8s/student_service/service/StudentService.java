@@ -35,13 +35,13 @@ public class StudentService {
 
     @Transactional
     public StudentResponse save(StudentRequest r) {
+
         log.debug("Persisting student and address request");
-        Student s=repository.saveAndFlush(new Student(r.firstName(),r.lastName(),r.email()));
-        if(r.address()!=null) {
-            var address = addressClient.create(s.getId(),r.address());
-            s.setAddressId(address.id());
-            s=repository.saveAndFlush(s);
-            log.info("Created student {} with address {}", s.getId(), s.getAddressId());
+        Student s = repository.save(new Student(r.firstName(), r.lastName(), r.email()));
+
+        if (r.address() != null) {
+            addressClient.create(s.getId(), r.address());
+            log.info("Created student {} with address", s.getId());
         } else {
             log.info("Created student {} without an address", s.getId());
         }
@@ -50,18 +50,21 @@ public class StudentService {
 
     @Transactional
     public StudentResponse update(Long id, StudentRequest r) {
+
         log.debug("Updating student {} and its address", id);
-        Student s = repository.findById(id).orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Student not found"));
+
+        Student s = repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Student not found"));
+
         s.setFirstName(r.firstName());
         s.setLastName(r.lastName());
         s.setEmail(r.email());
-        s=repository.saveAndFlush(s);
-        if(r.address()!=null) {
-            var address = addressClient.update(s.getId(),r.address());
-            s.setAddressId(address.id());
-            s=repository.saveAndFlush(s);
-            log.info("Updated student {} with address {}", s.getId(), s.getAddressId());
+
+        if (r.address() != null) {
+            addressClient.update(s.getId(), r.address());
         }
+
+        log.info("Updated student {}", s.getId());
         return response(s);
     }
 
@@ -72,6 +75,6 @@ public class StudentService {
     }
 
     private StudentResponse response(Student s) {
-        return new StudentResponse(s.getId(),s.getFirstName(),s.getLastName(),s.getEmail(),StudentAddressResponse.from(addressClient.findByStudentId(s.getId())));
+        return new StudentResponse(s.getId(), s.getFirstName(), s.getLastName(), s.getEmail(), StudentAddressResponse.from(addressClient.findByStudentId(s.getId())));
     }
 }

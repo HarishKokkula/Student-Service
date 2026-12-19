@@ -1,61 +1,100 @@
-# Student and Address Microservices
+# Student Service
 
-Two independent Spring Boot projects for managing students and their addresses.
+A Spring Boot microservice responsible for managing student information. It communicates with the Address Service over REST to create, retrieve, and update student addresses.
+
+## Architecture
+
+The application consists of two independent Spring Boot microservices:
+
+| Service | Port | Responsibility |
+|---|---:|---|
+| Student Service | 8080 | Student management |
+| Address Service | 8081 | Address management |
+
+### Service communication
+
+Student Service communicates with Address Service using Spring `RestClient`.
 
 ```text
-E:\Intellij-workspace\05-k8s\
-├── student-service\
-└── address-service\
+                Client
+                  |
+                  v
+          Student Service
+              :8080
+                  |
+                  | HTTP / REST
+                  v
+          Address Service
+              :8081
+                  |
+                  v
+                MySQL
+        student_management
 ```
 
-The services use separate applications and databases and communicate through HTTP. The Student Service stores the returned `addressId` as an application-level reference; a database foreign key cannot span the two service databases.
+Both services currently connect to the same MySQL database. Each service manages its own application data and tables.
 
-## Services
+## Technology Stack
 
-| Service | Port | Database |
-|---|---:|---|
-| Student Service | `8080` | `student_management` |
-| Address Service | `8081` | `student_management` |
+- Java
+- Spring Boot
+- Spring Web
+- Spring Data JPA
+- Spring RestClient
+- MySQL
+- Maven
+- Git
 
-The Student Service retrieves and saves a student's address from the Address Service using `RestClient`.
+## Prerequisites
 
-## Configuration
+- Java 25
+- MySQL
+- Git
+- Maven (or the included Maven Wrapper)
 
-Both services use MySQL by default. Create the databases before starting the applications:
+## Database Configuration
+
+Create the database:
 
 ```sql
 CREATE DATABASE student_management;
 ```
 
-Optional environment variables:
+Configure the following environment variables:
 
-```text
-DB_URL=jdbc:mysql://localhost:3306/student_management
-DB_USERNAME=root
-DB_PASSWORD=root
-SERVER_PORT=8080
-ADDRESS_SERVICE_URL=http://localhost:8081
-```
+| Variable | Default Value |
+|---|---|
+| `DB_URL` | `jdbc:mysql://localhost:3306/student_management` |
+| `DB_USERNAME` | `root` |
+| `DB_PASSWORD` | `root` |
+| `SERVER_PORT` | `8080` |
+| `ADDRESS_SERVICE_URL` | `http://localhost:8081` |
 
-For the Address Service, set `DB_URL` to `jdbc:mysql://localhost:3306/student_management` and use `SERVER_PORT=8081`.
+Set your actual database credentials through environment variables rather than committing passwords.
 
-Run the services:
+## Running the Application
+
+Start the Address Service first.
+
+Then start Student Service:
 
 ```bash
-cd E:\Intellij-workspace\05-k8s\student-service
-.\mvnw.cmd spring-boot:run
-
-cd E:\Intellij-workspace\05-k8s\address-service
-.\mvnw.cmd spring-boot:run
+./mvnw spring-boot:run
 ```
 
-## Student Service API
+The application will be available at:
 
-Base URL: `http://localhost:8080/api/students`
+`http://localhost:8080`
 
-### Create a student
+## REST API
 
-`POST /api/students`
+Base URL:
+
+`http://localhost:8080/api/students`
+
+### 1. Create Student
+
+**POST** `/api/students`
 
 Request:
 
@@ -73,67 +112,32 @@ Request:
 }
 ```
 
-Response: `201 Created`
+The Student Service:
+1. Persists the student.
+2. Calls Address Service to create the address.
+3. Returns the student response with address information.
 
-```json
-{
-  "id": 1,
-  "firstName": "Rahul",
-  "lastName": "Sharma",
-  "email": "rahul@gmail.com",
-  "address": {
-    "city": "Hyderabad",
-    "state": "Telangana",
-    "country": "India",
-    "pincode": "500081"
-  }
-}
-```
+Expected response: `201 Created`
 
-### Get a student
+### 2. Get Student by ID
 
-`GET /api/students/{id}`
+**GET** `/api/students/{id}`
 
-Example: `GET /api/students/1`
+Example:
 
-Response: `200 OK`
+`GET /api/students/1`
 
-```json
-{
-  "id": 1,
-  "firstName": "Rahul",
-  "lastName": "Sharma",
-  "email": "rahul@gmail.com",
-  "address": {
-    "city": "Hyderabad",
-    "state": "Telangana",
-    "country": "India",
-    "pincode": "500081"
-  }
-}
-```
+Expected response: `200 OK`
 
-### Get all students
+### 3. Get All Students
 
-`GET /api/students`
+**GET** `/api/students`
 
-Response: `200 OK`
+Expected response: `200 OK`
 
-```json
-[
-  {
-    "id": 1,
-    "firstName": "Rahul",
-    "lastName": "Sharma",
-    "email": "rahul@gmail.com",
-    "address": null
-  }
-]
-```
+### 4. Update Student
 
-### Update a student
-
-`PUT /api/students/{id}`
+**PUT** `/api/students/{id}`
 
 Request:
 
@@ -151,123 +155,61 @@ Request:
 }
 ```
 
-Response: `200 OK` with the updated student object.
+Student Service updates student details and calls Address Service to update the associated address.
 
-### Delete a student
+Expected response: `200 OK`
 
-`DELETE /api/students/{id}`
+### 5. Delete Student
 
-Response: `204 No Content`
+**DELETE** `/api/students/{id}`
 
-## Address Service API
+Expected response: `204 No Content`
 
-Base URL: `http://localhost:8081/api/addresses`
+## Error Handling
 
-### Create an address
+| HTTP Status | Description |
+|---|---|
+| 400 | Invalid request data |
+| 404 | Student not found |
+| 500 | Internal server error |
 
-`POST /api/addresses`
+## Transaction Management
 
-Request:
+Student Service uses Spring's `@Transactional` annotation to manage its local database operations.
 
-```json
-{
-  "studentId": 1,
-  "city": "Hyderabad",
-  "state": "Telangana",
-  "country": "India",
-  "pincode": "500081"
-}
-```
+Address creation and updates are performed through HTTP calls to Address Service. These calls do not participate in the Student Service's local database transaction.
 
-Response: `201 Created`
+For production-grade distributed consistency, patterns such as the Saga pattern or Transactional Outbox can be considered.
 
-```json
-{
-  "id": 1,
-  "studentId": 1,
-  "city": "Hyderabad",
-  "state": "Telangana",
-  "country": "India",
-  "pincode": "500081"
-}
-```
+## Build and Test
 
-### Get an address by ID
-
-`GET /api/addresses/{id}`
-
-Example: `GET /api/addresses/1`
-
-Response: `200 OK` with the address object.
-
-### Get an address by student ID
-
-`GET /api/addresses/student/{studentId}`
-
-Example: `GET /api/addresses/student/1`
-
-Response: `200 OK`
-
-```json
-{
-  "id": 1,
-  "studentId": 1,
-  "city": "Hyderabad",
-  "state": "Telangana",
-  "country": "India",
-  "pincode": "500081"
-}
-```
-
-### Update an address
-
-`PUT /api/addresses/{id}`
-
-Request:
-
-```json
-{
-  "studentId": 1,
-  "city": "Bengaluru",
-  "state": "Karnataka",
-  "country": "India",
-  "pincode": "560001"
-}
-```
-
-Response: `200 OK` with the updated address object.
-
-### Delete an address
-
-`DELETE /api/addresses/{id}`
-
-Response: `204 No Content`
-
-## Error responses
-
-Requests with invalid data return `400 Bad Request`. Requests for a missing student or address return `404 Not Found`.
-
-Example:
-
-```json
-{
-  "timestamp": "2026-12-08T12:00:00Z",
-  "status": 404,
-  "error": "Not Found",
-  "path": "/api/students/99"
-}
-```
-
-## Transactions and consistency
-
-Student creation uses a local `@Transactional` transaction for the Student database. The address is saved through a separate HTTP request, so one ACID transaction cannot span both services. Strict cross-service consistency requires an outbox, saga, or distributed transaction coordinator.
-
-## Build and test
+Run tests:
 
 ```bash
-cd E:\Intellij-workspace\05-k8s\student-service
-.\mvnw.cmd test
-
-cd E:\Intellij-workspace\05-k8s\address-service
-.\mvnw.cmd test
+./mvnw test
 ```
+
+Build the application:
+
+```bash
+./mvnw clean package
+```
+
+## Future Enhancements
+
+- Docker containerization
+- Docker Compose
+- GitHub Actions CI/CD
+- Kubernetes deployment using Minikube
+- Kubernetes deployment using AWS EKS
+- API Gateway integration
+- Centralized logging and monitoring
+
+## Related Repository
+
+Address Service: `https://github.com/HarishKokkula/Address-Service`
+
+---
+
+**Project:** Student and Address Microservices  
+**Service:** Student Service
