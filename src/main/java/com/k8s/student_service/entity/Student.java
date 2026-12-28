@@ -21,9 +21,6 @@ public class Student {
     @Column(nullable = false, unique = true)
     private String email;
 
-    @Column(name = "address_id")
-    private Long addressId;
-
     protected Student() {
     }
 
