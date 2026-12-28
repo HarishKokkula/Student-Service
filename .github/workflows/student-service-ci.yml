@@ -62,3 +62,29 @@ jobs:
           push: ${{ github.event_name == 'push' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Trigger Kubernetes deployment
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          DEPLOYMENT_REPO_TOKEN: ${{ secrets.DEPLOYMENT_REPO_TOKEN }}
+          IMAGE_TAG: sha-${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --url https://api.github.com/repos/HarishKokkula/Student-Platform-Deployment/dispatches \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer ${DEPLOYMENT_REPO_TOKEN}" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            --data "$(jq -n \
+              --arg tag "$IMAGE_TAG" \
+              '{
+                event_type: "student-service-image-published",
+                client_payload: {
+                  image_tag: $tag
+                }
+              }')"
+
+          echo "Deployment event sent for ${IMAGE_TAG}"
